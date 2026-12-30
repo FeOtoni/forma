@@ -19,10 +19,25 @@ Abra http://127.0.0.1:4173. Após uma alteração, execute `npm run build` e rec
 - `index.html`, `style.css` e `app.js` formam a interface e os fluxos de registro.
 - `model.js` usa Three.js para exibir `figure.bin`. Consulte `NOTICE.txt` para créditos e licenças.
 - `manifest.webmanifest` e `icon.png` configuram a instalação na tela inicial.
-- `server.js` atende os arquivos e a API de registros. O servidor de produção depende de uma camada de autenticação confiável que define e protege o cabeçalho de identidade, com banco D1 na variável DB. Nunca exponha o servidor de desenvolvimento à internet.
-- `schema.ts` e `drizzle/` descrevem o banco. O repositório não contém a base de produção.
+- `server.js` atende os arquivos e a API de registros. O servidor de produção depende de uma camada de autenticação confiável que define e protege o cabeçalho de identidade, com Supabase como banco principal e D1 na variável DB para importar registros anteriores. Nunca exponha o servidor de desenvolvimento à internet.
+- `schema.ts` e `drizzle/` descrevem o banco. Esses arquivos são do D1. O esquema do Supabase fica em `supabase/migrations/`. O repositório não contém a base de produção.
 - `test.js` simula interações e verifica isolamento e conflitos de edição. A renderização WebGL e o Safari no iPhone precisam de teste visual separado.
 
 ## Colaboração
 
 A cópia inicial parte da versão 7d5fd90 do projeto no Sites. A configuração privada de hospedagem foi removida. O GitHub não publica alterações automaticamente. Use uma branch por melhoria e abra um pull request com testes e capturas de tela sem dados pessoais.
+
+## Supabase
+
+O login continua no Sites. A identidade vem do gateway autenticado. O navegador chama apenas a API do aplicativo. O servidor envia o identificador da conta à função `forma-sync`, que autentica a chamada antes de usar a chave de serviço do ambiente Supabase. Nunca encaminhe um identificador fornecido pelo navegador.
+
+- `forma_profiles` contém configurações e número de revisão por conta. `forma_days` contém um registro por conta e data.
+- As duas tabelas têm RLS ativo e acesso direto bloqueado por padrão. Não há políticas para clientes. Somente o backend com função de serviço pode executar as operações de leitura e escrita. Cada consulta filtra o proprietário. O isolamento entre contas depende da identidade validada pelo servidor.
+- Na primeira leitura sem perfil remoto, `storage.js` consulta o D1. Se houver histórico, ele é copiado uma única vez mantendo a revisão. O D1 preserva o estado anterior e não recebe as novas gravações. Uma falha do Supabase retorna erro em vez de criar históricos divergentes.
+- Alterações com revisão antiga são recusadas. O teste `storage.test.js` usa uma ponte simulada e dados fictícios.
+
+### Configuração em ambiente separado
+
+Aplique a migração em um projeto Supabase isolado. Gere um segredo aleatório de alta entropia e guarde-o no cofre de segredos do servidor como `FORMA_SYNC_TOKEN`. Na implantação da função, substitua `__BRIDGE_FINGERPRINT__` em memória pelo SHA-256 hexadecimal do texto do segredo. A função verifica o cabeçalho interno `x-forma-token` e usa autenticação própria em vez de JWT do visitante. Não publique uma versão sem essa verificação. Configure `FORMA_SYNC_URL` no servidor com a URL HTTPS da função. Nunca grave credenciais no código ou em logs.
+
+Para testar só localmente, deixe ambas as variáveis ausentes. O servidor local simula o D1 em memória. A versão hospedada requer as duas variáveis, um gateway autenticado e o vínculo D1 configurado. Não use dados pessoais nos testes.

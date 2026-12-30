@@ -18,3 +18,5 @@ assets.json
 *.key
 *.log
 .DS_Store
+supabase/.temp/
+supabase/.branches/
