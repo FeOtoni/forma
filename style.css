@@ -13,3 +13,8 @@ dialog{width:min(94%,470px);max-height:90dvh;background:#17171f;color:inherit;ov
 @media(max-width:600px){#mode{bottom:-68px}#figure{margin-top:0}.heading:has(+ #dashboard .bigmap) #mode{display:none}}
 @media(max-width:370px){#mode{font-size:11px;right:59px;padding:0 6px}.map h2{font-size:14px}.pin{padding:4px;min-width:65px}.pin small{font-size:11px}.pin b{font-size:12px}.mapfoot{gap:7px}.mapfoot span{font-size:11px}.ringcard h2 svg{display:none}.tools button{font-size:12px}.heading .primary{padding:0 10px}.heading h1{font-size:23px}}
 @media(display-mode:standalone){#install{display:none}}
+.locked main,.locked nav,.locked #profile,.locked #logout{display:none!important}
+#gate{position:absolute;inset:85px 0 0;display:grid;place-items:center;background:radial-gradient(ellipse at top,#221936,transparent 72%);overflow:auto}
+.gate-card{text-align:center;max-width:420px;padding:28px 20px 70px}.gate-card h1{margin:18px auto;font-size:34px}.gate-card img{border-radius:20px}.gate-card p{font-size:16px}.gate-card .primary{margin:28px 0 18px;display:flex;align-items:center;justify-content:center;text-decoration:none}.gate-card small{display:block;line-height:1.6}
+#logout{border:none;width:auto;color:#c5c1d4;background:none}
+@media(max-width:400px){.tools{gap:10px}#install{padding:0}.brand{gap:4px;font-size:20px}}

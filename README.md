@@ -41,3 +41,13 @@ O login continua no Sites. A identidade vem do gateway autenticado. O navegador 
 Aplique a migração em um projeto Supabase isolado. Gere um segredo aleatório de alta entropia e guarde-o no cofre de segredos do servidor como `FORMA_SYNC_TOKEN`. Na implantação da função, substitua `__BRIDGE_FINGERPRINT__` em memória pelo SHA-256 hexadecimal do texto do segredo. A função verifica o cabeçalho interno `x-forma-token` e usa autenticação própria em vez de JWT do visitante. Não publique uma versão sem essa verificação. Configure `FORMA_SYNC_URL` no servidor com a URL HTTPS da função. Nunca grave credenciais no código ou em logs.
 
 Para testar só localmente, deixe ambas as variáveis ausentes. O servidor local simula o D1 em memória. A versão hospedada requer as duas variáveis, um gateway autenticado e o vínculo D1 configurado. Não use dados pessoais nos testes.
+
+## Instalação no iPhone e no Mac
+
+Abra https://forma-3d-3iyy.netlify.app/ no Chrome. No iPhone, use Compartilhar → Adicionar à Tela de Início. No Mac, use o botão Instalar no Mac ou a opção de instalar a página como app no menu do Chrome. É necessário estar online.
+
+### Publicação pela Netlify
+
+A versão da Netlify usa `dist/web` e a função `netlify/functions/forma.mjs`. O projeto é implantado separadamente do GitHub. O acesso aos registros exige autorização do site privado. O identificador de conta é obtido no servidor privado, nunca do cabeçalho de identidade de uma requisição pública.
+
+O servidor privado usa `FORMA_DEVICE_KEY` em cofre de segredos para assinar a sessão de 30 dias vinculada ao navegador que iniciou o login. A Netlify e a função Supabase `forma-device` verificam a assinatura e a prova do dispositivo. Apenas a chave pública está no código. A entrada de sessão expira em três minutos. Sair remove o cookie local. Para uma nova instalação, ajuste as origens e a chave pública nas duas cópias de `device.js`, mantenha o segredo exclusivamente no servidor privado e configure o endereço da função no backend da Netlify. O site principal e as versões de teste têm controles de acesso diferentes.

@@ -1,8 +1,10 @@
+import {setupInstall} from './install.js'
+import {hosted,askLogin,startSession,unlock} from './web-session.js'
 import {init} from './model.js'
 import {LayoutGrid,ChartNoAxesCombined,History,Plus,Download,UserRound,CalendarDays,Maximize2,Minimize2,Rotate3d,ScanLine,Weight,Footprints,Beef,Watch,ChevronDown,TrendingDown,TrendingUp,X,Ruler,Dumbbell,Smartphone,CloudCheck,Share,NotebookPen,Settings2} from 'lucide'
 const $=id=>document.getElementById(id), modal=$('sheet'), map=document.querySelector('.map')
 const I=(icon,s=20)=>'<svg aria-hidden="true" width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icon.map(([tag,attrs])=>'<'+tag+' '+Object.entries(attrs).map(([k,v])=>k+'="'+v+'"').join(' ')+'/>').join('')+'</svg>'
-const num=x=>x==null?'—':x.toLocaleString('pt-BR',{maximumFractionDigits:2})
+const num=x=>!Number.isFinite(x)?'—':x.toLocaleString('pt-BR',{maximumFractionDigits:2})
 function day(offset=0){let d=new Date();d.setDate(d.getDate()-offset);return d.toLocaleDateString('sv-SE')}
 const dateStr=x=>x.split('-').reverse().slice(0,2).join('/'),names=['Ombros','Braços','Cintura','Quadril','Coxas','Panturrilhas']
 const demo={demo:true,steps:10000,target:120,goal:3,logs:[78,77.8,77.9,77.4,77.1,77.3,76.9,76.6,76.5,76.7,76.1,75.9,75.8,75.4,75.6,75.2,74.8,74.6,74.8,74.2,74,73.7,73.9,73.5,73.2,73.1,72.7,72.9,72.6,72.4].map((w,i)=>({date:day(29-i),w,p:88,steps:7842,sleep:7.5,hr:64,kcal:486,train:[[0,1,4],[2,3,4],[1,3,5],[],[2,3,4],[],[]][i%7],m:[102,30,76,100,58,36].map(x=>x+(29-i)*.1)}))}
@@ -21,10 +23,12 @@ modal.onclick=e=>{if(e.target===modal&&e.clientY<modal.getBoundingClientRect().t
 async function load(){
  if(saving||(ready&&modal.open))return
  try{
-  let res=await fetch('/api/data',{cache:'no-store'});if(!res.ok)throw Error()
+  let res=await fetch('/api/data',{cache:'no-store'})
+  if(hosted&&res.status===401){data=demo;rev=0;ready=false;modal.close();render();askLogin();return}
+  if(!res.ok)throw Error()
   let r=await res.json();if(saving||(ready&&modal.open)||r.rev<rev)return
-  rev=r.rev;data=r.data||demo;ready=true;render();return true
- }catch{if(!ready)$('mode').textContent='Reconectar';toast('Sem conexão. Confira o acesso à sua conta.')}
+  rev=r.rev;data=r.data||demo;ready=true;render();unlock();return true
+ }catch{if(hosted&&!ready)askLogin();if(!ready)$('mode').textContent='Reconectar';toast('Sem conexão. Confira o acesso à sua conta.')}
 }
 async function save(next){
  if(!ready||saving){$('error').textContent='Reconecte o app antes de salvar.';return}
@@ -32,6 +36,7 @@ async function save(next){
  let btn=$('submit');if(btn)btn.disabled=true
  try{
   let r=await fetch('/api/data',{method:'PUT',headers:{'X-Forma':'1','Content-Type':'application/json'},body:JSON.stringify({rev,data:next})})
+  if(hosted&&r.status===401){modal.close();askLogin();return}
   if(r.status===409){$('error').innerHTML='Há novos dados em outro dispositivo. <button type="button" id="reload">Atualizar e refazer</button>';$('reload').onclick=()=>location.reload();return}
   if(!r.ok)throw Error()
   rev=(await r.json()).rev;data=next;modal.close();render();toast('Salvo na sua conta')
@@ -113,7 +118,7 @@ function profile(){
  },data.demo?'Começar com meus dados':'Salvar metas')
 }
 $('install').innerHTML=I(Download,18)+'Instalar'
-$('install').onclick=()=>show('Instalar o Forma','<h3>'+I(Smartphone)+' No iPhone</h3><p>1. Abra este link no Safari e entre com a sua conta do ChatGPT.</p><p>2. Toque em '+I(Share,17)+' Compartilhar. Se necessário, abra o menu de três pontos.</p><p>3. Escolha <b>Adicionar à Tela de Início</b>. Ative <b>Abrir como App da Web</b> se aparecer e toque em <b>Adicionar</b>.</p><button type="button" class="primary" id="copy">Copiar link</button><h3 class="block">No computador ou Android</h3><p>Abra o mesmo link no Chrome ou Edge e procure a opção de instalar no menu do navegador. Você também pode salvar como favorito.</p><p>É necessário estar online para acessar os registros.</p>')
+setupInstall($('install'),show)
 modal.addEventListener('click',async e=>{if(e.target.id==='copy'){try{await navigator.clipboard.writeText(location.origin+'/');e.target.textContent='Link copiado'}catch{e.target.textContent=location.host}}})
 $('profile').innerHTML=I(UserRound);$('profile').onclick=profile
 $('add').innerHTML=I(Plus)+'Registrar';$('add').onclick=()=>menu()
@@ -132,5 +137,5 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.open&&map.classList.contains('bigmap'))$('expand').click()})
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()})
 window.addEventListener('online',load)
-render();load()
+render();startSession(load)
 init(document.querySelector('canvas'),region).then(m=>model=m).catch(()=>{$('turn').textContent='3D indisponível';$('turn').disabled=true})

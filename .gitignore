@@ -20,3 +20,4 @@ assets.json
 .DS_Store
 supabase/.temp/
 supabase/.branches/
+.netlify/

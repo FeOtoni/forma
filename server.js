@@ -1,9 +1,11 @@
+import {authorize} from './connect.js'
 import {loadJournal,saveJournal} from './storage.js'
 import files from './assets.json'
 const headers={'cache-control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}
 const json=(a,status=200)=>Response.json(a,{headers,status})
 export default {async fetch(req,env){
  let url=new URL(req.url),path=url.pathname
+ if(path.startsWith('/connect/'))return authorize(req,env)
  if(path==='/api/data'){
   let owner=req.headers.get('oai-authenticated-user-id')
   if(!owner)return json({},401)

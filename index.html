@@ -4,9 +4,10 @@
 <meta name="theme-color" content="#09090d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Forma">
 <link rel="apple-touch-icon" href="/icon.png"><link rel="icon" href="/icon.png"><link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="style.css"></head>
 <body>
+<div id="gate" hidden></div>
 <header><div class="wrap flex">
 <div class="brand"><svg width="36" height="36" viewBox="0 0 36 36"><path fill="#cab4ff" d="M9 4H36L30 11H7Z"/><path fill="#ac85ff" d="M6 14H26L20 21H4Z"/><path fill="#8b58ff" d="M3 24H16L10 31H1Z"/></svg>Forma</div>
-<nav id="nav"></nav><div class="tools"><button id="install" title="Instalar aplicativo"></button><button id="profile" aria-label="Meu perfil"></button></div></div></header>
+<nav id="nav"></nav><div class="tools"><button id="install" title="Instalar aplicativo"></button><button id="logout" hidden>Sair</button><button id="profile" aria-label="Meu perfil"></button></div></div></header>
 <main class="wrap">
 <div class="flex heading"><div><h1 id="title">Visão geral</h1><div id="date"></div></div><div class="actions"><button id="mode">Carregando</button><button class="primary" id="add"></button></div></div>
 <div id="dashboard">
