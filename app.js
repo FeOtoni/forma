@@ -1,3 +1,4 @@
+import {review} from './measures.js'
 import {progress} from './progress.js'
 import {foodEditor,goalFor,status} from './nutrition.js'
 import {measureEditor} from './measure-editor.js'
@@ -13,7 +14,7 @@ function day(offset=0){let d=new Date();d.setDate(d.getDate()-offset);return d.t
 const dateStr=x=>x.split('-').reverse().slice(0,2).join('/'),names=groups
 const demo={demo:true,steps:10000,target:120,goal:3,logs:[78,77.8,77.9,77.4,77.1,77.3,76.9,76.6,76.5,76.7,76.1,75.9,75.8,75.4,75.6,75.2,74.8,74.6,74.8,74.2,74,73.7,73.9,73.5,73.2,73.1,72.7,72.9,72.6,72.4].map((w,i)=>({date:day(29-i),w,p:88,steps:7842,sleep:7.5,hr:64,kcal:486,train:[[0,1,4],[2,3,4],[1,3,5],[],[2,3,4],[],[]][i%7],m:[102,30,76,100,58,36].map(x=>x+(29-i)*.1)}))}
 const empty=()=>({logs:[],goal:3,objective:'definition'})
-let local=false
+let local=false,cloudOK=false
 let data=demo,rev=0,page=0,period=30,model,back=false,ready=false,timer,saving=false
 const pages=['Visão geral','Evolução','Histórico']
 function toast(msg){clearTimeout(timer);$('toast').textContent=msg;timer=setTimeout(()=>$('toast').textContent='',4000)}
@@ -38,7 +39,7 @@ function useLocal(){
  if(saving||modal.open)return
  const current=readLocal()
  local=true;ready=true;rev=current?.rev||0;data=current?.data||empty()
- selectedDay=null;render();unlock(true)
+ selectedDay=null;comparing=false;render();unlock(true)
 }
 async function load(){
  if(saving||(ready&&modal.open))return
@@ -48,8 +49,8 @@ async function load(){
   if(hosted&&res.status===401){localStorage.setItem('forma.mode','local');useLocal();toast('Sessão da nuvem encerrada. Modo local ativo.');return}
   if(!res.ok)throw Error()
   let r=await res.json();if(saving||(ready&&modal.open)||r.rev<rev)return
-  local=false;rev=r.rev;data=r.data||demo;ready=true;render();unlock(false);return true
- }catch{if(hosted&&!ready){try{useLocal()}catch{} }if(!ready)$('mode').textContent='Reconectar';toast('Sem conexão. Confira o acesso à sua conta.')}
+  local=false;cloudOK=true;rev=r.rev;data=r.data||demo;ready=true;render();unlock(false);return true
+ }catch{if(!local){cloudOK=false;$('mode').textContent='Sem conexão'}if(hosted&&!ready){try{useLocal()}catch{} }if(!ready)$('mode').textContent='Reconectar';toast(local?'Nuvem indisponível. Histórico local ativo.':'Sem conexão. Confira o acesso à sua conta.')}
 }
 async function save(next){
  if(!ready||saving){$('error').textContent='Aguarde para salvar.';return}
@@ -58,14 +59,15 @@ async function save(next){
  try{
   if(local){
    if(!writeLocal(next,rev)){$('error').textContent='Há alterações em outra aba. Atualize antes de salvar.';return}
-   data=next;rev++;selectedDay=null;modal.close();render();toast('Salvo neste dispositivo');return
+   data=next;rev++;selectedDay=null;comparing=false;modal.close();render();toast('Salvo neste dispositivo');return
   }
   let r=await fetch('/api/data',{method:'PUT',headers:{'X-Forma':'1','Content-Type':'application/json'},body:JSON.stringify({rev,data:next})})
+  if(!r.ok){cloudOK=false;$('mode').textContent='Nuvem pendente'}
   if(hosted&&r.status===401){$('error').textContent='Sessão encerrada. Reabra a nuvem pelo perfil antes de salvar.';return}
   if(r.status===409){$('error').innerHTML='Há novos dados em outro dispositivo. <button type="button" id="reload">Atualizar e refazer</button>';$('reload').onclick=()=>location.reload();return}
   if(!r.ok)throw Error()
-  rev=(await r.json()).rev;data=next;selectedDay=null;modal.close();render();toast('Salvo na sua conta')
- }catch{$('error').textContent=local?'Verifique o espaço e a permissão para armazenamento neste navegador.':'Não foi possível salvar. Verifique a internet e tente novamente.'}
+  cloudOK=true;rev=(await r.json()).rev;data=next;selectedDay=null;comparing=false;modal.close();render();toast('Salvo na sua conta')
+ }catch{if(!local){cloudOK=false;$('mode').textContent='Nuvem pendente'}$('error').textContent=local?'Verifique o espaço e a permissão para armazenamento neste navegador.':'Não foi possível salvar. Verifique a internet e tente novamente.'}
  finally{saving=false;if(btn)btn.disabled=false}
 }
 const wList=()=>data.logs.filter(l=>l.w!=null)
@@ -85,8 +87,12 @@ function render(){
  $('nav').innerHTML=pages.map((n,i)=>'<button data-nav="'+i+'" class="'+(page===i?'on':'')+'">'+I([LayoutGrid,ChartNoAxesCombined,History][i],19)+n+'</button>').join('')
  $('title').textContent=pages[page]
  $('date').innerHTML=I(CalendarDays,16)+new Date().toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'})
- $('mode').innerHTML=!ready?'Abrindo…':local?'Neste aparelho':data.demo?'Demonstração':I(CloudCheck,16)+' Sincronizado'
+ $('mode').innerHTML=!ready?'Abrindo…':local?'Neste aparelho':data.demo?'Demonstração':cloudOK?I(CloudCheck,16)+' Na nuvem':'Nuvem pendente'
  $('dashboard').hidden=page!==0
+ $('quick').hidden=page!==0
+ $('quick').innerHTML=[[3,Dumbbell,'Treino'],[1,Beef,'Alimento'],[0,Weight,'Peso']].map(([id,icon,name])=>'<button data-edit="'+id+'">'+I(icon,17)+name+'</button>').join('')
+ const history=review(data.logs).history
+ const flagged=new Set(history.filter(r=>r.issues.some(Boolean)).map(r=>r.date))
  const a=data.logs,t=a.find(r=>r.date===day())||{},ws=wList(),w=ws.at(-1)?.w
  const target=goalFor(data,w)
  updateMap()
@@ -98,19 +104,35 @@ function render(){
  if($('startProfile'))$('startProfile').onclick=profile
  $('period').onchange=e=>{period=+e.target.value;render()}
  let info=page&&data.demo?'<p class="notice">Demonstração com dados fictícios. Abra o perfil para começar.</p>':''
- $('details').innerHTML=info+(page===1?'<div class="pair block"><section><h2>Peso desde o início</h2>'+graph(ws)+'<p class="block">Meta de peso · '+num(data.weightGoal)+' kg</p><button class="accent" id="settings">Ajustar metas</button></section><section><h2>Treinos por região</h2><p>Últimos 7 dias · Dias de treino por grupo</p>'+names.map((n,i)=>{let count=snapshot(data,day()).counts[i];return '<button class="item muscle" style="--accent:'+palette[i]+'" data-part="'+i+'"><div style="flex:1">'+n+'<div class="bar"><div style="width:'+Math.min(100,count*100/data.goal)+'%"></div></div></div><small>'+count+' de '+data.goal+' dias</small></button>'}).join('')+'</section></div>':page===2?'<section class="block">'+(a.length?[...a].reverse().map(r=>'<button class="item" data-entry="'+r.date+'"><div>'+r.date.split('-').reverse().join('/')+'<small>'+[r.w&&num(r.w)+' kg',r.p!=null&&num(r.p)+' g de proteína',r.steps!=null&&num(r.steps)+' passos',r.m?.some(Boolean)&&'Medidas',r.train?.map(i=>names[i]).join(', '),r.sleep!=null&&'Sono',r.hr&&'FC',r.kcal!=null&&'Atividade'].filter(Boolean).join(' · ')+'</small></div>'+I(NotebookPen)+'</button>').join(''):'<p>Quando você registrar seu dia, ele aparecerá aqui.</p>')+'</section>':'')
+ $('details').innerHTML=info+(page===1?'<div class="pair block"><section><h2>Peso desde o início</h2>'+graph(ws)+'<p class="block">Meta de peso · '+num(data.weightGoal)+' kg</p><button class="accent" id="settings">Ajustar metas</button></section><section><h2>Treinos por região</h2><p>Últimos 7 dias · Dias de treino por grupo</p>'+names.map((n,i)=>{let count=snapshot(data,day()).counts[i];return '<button class="item muscle" style="--accent:'+palette[i]+'" data-part="'+i+'"><div style="flex:1">'+n+'<div class="bar"><div style="width:'+Math.min(100,count*100/data.goal)+'%"></div></div></div><small>'+count+' de '+data.goal+' dias</small></button>'}).join('')+'</section></div>':page===2?'<section class="block">'+(a.length?[...a].reverse().map(r=>'<button class="item" data-entry="'+r.date+'"><div>'+r.date.split('-').reverse().join('/')+'<small>'+[r.w&&num(r.w)+' kg',r.p!=null&&num(r.p)+' g de proteína',r.steps!=null&&num(r.steps)+' passos',r.m?.some(Boolean)&&(flagged.has(r.date)?'Medidas a revisar':'Medidas'),r.train?.map(i=>names[i]).join(', '),r.sleep!=null&&'Sono',r.hr&&'FC',r.kcal!=null&&'Atividade'].filter(Boolean).join(' · ')+'</small></div>'+I(NotebookPen)+'</button>').join(''):'<p>Quando você registrar seu dia, ele aparecerá aqui.</p>')+'</section>':'')
  if(data.objective==='definition'){
    if(page===1)$('details').insertAdjacentHTML('afterbegin',progress(data,day,num))
    if(!page)$('summary').insertAdjacentHTML('beforeend',progress(data,day,num))
  }
  if($('settings'))$('settings').onclick=profile
 }
-let heat=true,selectedDay=null,dates=[]
+let heat=true,comparing=false,selectedDay=null,dates=[]
 function updateMap(){
  const now=day()
  dates=[...new Set([...data.logs.map(r=>r.date).filter(d=>d<=now),now])].sort()
  if(!dates.includes(selectedDay))selectedDay=null
  const date=selectedDay||now, state=snapshot(data,date)
+ const current=snapshot(data,now)
+ const pending=current.pending.filter(Boolean)
+ $('warning').hidden=!pending.length
+ if(pending.length){
+  const same=pending.every(p=>p.value===pending[0].value)
+  $('warning').textContent=(same?num(pending[0].value)+' cm · ':'')+(pending.length===1?'1 medida suspeita':pending.length+' medidas suspeitas')+' fora do modelo · Revisar'
+  $('warning').onclick=()=>editor(2,pending[0].date,current.pending.findIndex(Boolean))
+ }
+ $('pairInfo').hidden=!comparing
+ $('labels').disabled=comparing
+ $('figure').classList.toggle('comparing',comparing)
+ $('compare').classList.toggle('selected',comparing)
+ if(comparing){
+  const side=(label,r)=>'<div><b>'+label+'</b><span>'+num(r.weight)+' kg</span><small>Cintura '+(r.m[2]?num(r.m[2])+' cm':'—')+'</small></div>'
+  $('pairInfo').innerHTML=side('Antes · '+dateStr(date),state)+side('Agora',current)
+ }
  const active=state.counts.filter(Boolean).length
  $('moment').max=dates.length-1
  $('moment').value=dates.indexOf(date)
@@ -120,40 +142,35 @@ function updateMap(){
  $('when').title='Voltar para hoje'
  $('stats').textContent=num(state.weight)+' kg  ·  '+(state.height?num(state.height/100)+' m':'Altura pendente')
  $('estimate').textContent=dates.length>1?'Silhueta estimada · Arraste a linha para comparar':'Silhueta estimada · Registre medidas para ajustar'
- $('caption').textContent=heat?active+' de 8 grupos treinados · Últimos 7 dias':'Últimas medidas registradas até a data escolhida'
- $('heat').classList.toggle('selected',heat)
- $('size').classList.toggle('selected',!heat)
- const ids=[0,1,heat&&back?7:6,2,3,4,5]
+ $('caption').textContent=comparing?(date===now?'Selecione uma data anterior na linha do tempo':'Arraste para girar os dois corpos juntos'):heat?active+' de 8 grupos treinados · Últimos 7 dias':'Últimas medidas registradas até a data escolhida'
+ $('heat').classList.toggle('selected',!comparing&&heat)
+ $('size').classList.toggle('selected',!comparing&&!heat)
+ const ids=heat?[0,1,6,2,3,4,5,7]:[0,1,6,2,3,4,5]
  $('pins').innerHTML=ids.map((i,k)=>{
   const n=heat?names[i]:measurements[i]
   let count=state.counts[i],pct=100*state.levels[i]
-  return '<button class="pin '+(k%2?'right':'')+'" data-part="'+i+'" style="--accent:'+palette[i]+';--x:'+ [11,15,5,5,8,7,7][k]+'cqh;--y:'+[22,29,34,42,55,64,80][k]+'%"><small>'+n+'</small><b>'+(heat?count+' de '+data.goal+' dias':state.m[i]?num(state.m[i])+' cm':'+ Medir')+'</b>'+(heat?'<i style="--pc:'+pct+'%"></i>':'')+'</button>'
+  return '<button class="pin '+(k%2?'right':'')+'" data-part="'+i+'" style="--accent:'+palette[i]+';--y:'+[22,29,34,42,55,64,80,34][k]+'%"><small>'+n+'</small><b>'+(heat?count+' de '+data.goal+' dias':state.pending[i]?'Revisar':state.m[i]?num(state.m[i])+' cm':'+ Medir')+'</b>'+(heat?'<i style="--pc:'+pct+'%"></i>':'')+'</button>'
  }).join('')
- placeLabels()
- model?.update(state,heat)
+ model?.update(comparing?current:state,heat&&!comparing,comparing?state:null)
+ if(model) $('pins').classList.add('tracked')
 }
-function placeLabels(){
- const el=$('figure')
- const scale=Math.min(el.clientHeight/109,el.clientWidth/52)
- if(!scale)return
- const dist=[12,15,5,5,8,7,7]
- const bounds=el.getBoundingClientRect()
- const x=bounds.left+bounds.width/2
- ;[...$('pins').children].forEach((pin,i)=>{
-   const rect=pin.getBoundingClientRect()
-   const room=i%2?rect.left-x:x-rect.right
-   pin.style.setProperty('--lead',Math.max(2,room-dist[i]*scale)+'px')
- })
+$('compare').onclick=()=>{clearTimeout(timer);$('toast').textContent=''
+ if(!model){toast('Aguarde o carregamento do modelo 3D.');return}
+ if(!comparing){
+  const first=data.logs.find(r=>r.date<day()&&(r.w||r.m?.some(Boolean)))
+  if(!first){toast('Registre peso ou medidas em duas datas para comparar.');return}
+  if(!selectedDay||selectedDay===day())selectedDay=first.date
+ }else selectedDay=null
+ comparing=!comparing;updateMap()
 }
-if(typeof ResizeObserver!=='undefined')new ResizeObserver(placeLabels).observe($('figure'))
-$('heat').onclick=()=>{heat=true;updateMap()}
-$('size').onclick=()=>{heat=false;updateMap()}
-$('when').onclick=()=>{selectedDay=null;updateMap()}
+$('heat').onclick=()=>{if(comparing)selectedDay=null;comparing=false;heat=true;updateMap()}
+$('size').onclick=()=>{if(comparing)selectedDay=null;comparing=false;heat=false;updateMap()}
+$('when').onclick=()=>{comparing=false;selectedDay=null;updateMap()}
 $('moment').oninput=e=>{selectedDay=dates[Number(e.target.value)];updateMap()}
 function region(i,when){
  if(!ready){load();return}
  model?.focus(i)
- const end=when||day(),rows=data.logs.filter(r=>r.date<=end),measures=rows.filter(r=>r.m?.[i]),train=rows.filter(r=>r.train?.includes(i))
+ const end=when||day(),rows=data.logs.filter(r=>r.date<=end),measures=review(rows).history.filter(r=>r.m?.[i]),train=rows.filter(r=>r.train?.includes(i))
  const count=snapshot(data,end).counts[i],weekEnd=new Date(end+'T12:00:00Z')
  const dots=Array.from({length:7},(_,idx)=>{
   const d=new Date(weekEnd);d.setUTCDate(d.getUTCDate()-6+idx)
@@ -240,18 +257,22 @@ $('profile').innerHTML=I(UserRound);$('profile').onclick=profile
 $('add').innerHTML=I(Plus)+'Registrar';$('add').onclick=()=>menu()
 $('mode').onclick=()=>!ready?load():data.demo||local?profile():load().then(ok=>{if(ok)toast('Dados da conta atualizados')})
 $('expand').innerHTML=I(Maximize2,18);$('expand').onclick=()=>{$('expand').innerHTML=I(map.classList.toggle('bigmap')?Minimize2:Maximize2,18)}
-$('turn').innerHTML=I(Rotate3d)+' 180°';$('turn').onclick=()=>{back=!back;model?.rotate(back?Math.PI:0);updateMap()}
-$('labels').innerHTML=I(ScanLine);$('labels').onclick=()=>{$('pins').hidden=!$('pins').hidden}
+$('angle0').onclick=()=>{back=false;model?.rotate(0)}
+$('angle90').onclick=()=>{back=false;model?.rotate(Math.PI/2)}
+$('turn').onclick=()=>{back=true;model?.rotate(Math.PI)}
+$('labels').innerHTML=I(ScanLine);$('labels').onclick=()=>{$('pins').hidden=!$('pins').hidden;updateMap()}
 document.addEventListener('click',e=>{
  let b=e.target.closest('button');if(!b)return
  let {nav,part,edit,entry,day:date}=b.dataset
  if(nav!=null){page=+nav;render();scrollTo(0,0)}
- if(part!=null)region(+part,page===0?selectedDay:null)
+ if(part!=null){if(page===0&&!heat)editor(2,selectedDay||day(),+part);else region(+part,page===0?selectedDay:null)}
  if(edit!=null)editor(+edit,date)
  if(entry)menu(entry)
 })
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.open&&map.classList.contains('bigmap'))$('expand').click()})
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()})
+window.addEventListener('offline',()=>{if(ready&&!local&&!data.demo){cloudOK=false;$('mode').textContent='Sem conexão'}})
 window.addEventListener('online',load)
+window.addEventListener('storage',e=>{if(local&&e.key==='forma.personal.v1'&&!modal.open)useLocal()})
 render();startSession(load,toast)
-init(document.querySelector('canvas'),i=>region(i,selectedDay),side=>{if(side!==back){back=side;updateMap()}}).then(m=>{model=m;updateMap()}).catch(()=>{$('turn').textContent='3D indisponível';$('turn').disabled=true})
+init(document.querySelector('canvas'),i=>heat||i===7?region(i,selectedDay):editor(2,selectedDay||day(),i),side=>{if(side!==back){back=side;updateMap()}}).then(m=>{model=m;updateMap()}).catch(()=>{$('turn').textContent='3D indisponível';$('turn').disabled=true})

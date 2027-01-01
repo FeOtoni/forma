@@ -17,7 +17,7 @@ Abra http://127.0.0.1:4173. Após uma alteração, execute `npm run build` e rec
 ## Estrutura
 
 - `index.html`, `style.css` e `app.js` formam a interface e os fluxos de registro.
-- `model.js` usa Three.js para exibir `figure.bin`. Consulte `NOTICE.txt` para créditos e licenças.
+- `model.js` usa Three.js para exibir a adaptação de Antonia Polygon em `studio.bin` e `face.webp`. Consulte `NOTICE.txt` para créditos e licenças.
 - `manifest.webmanifest` e `icon.png` configuram a instalação na tela inicial.
 - `server.js` atende os arquivos e a API de registros. O servidor de produção depende de uma camada de autenticação confiável que define e protege o cabeçalho de identidade, com Supabase como banco principal e D1 na variável DB para importar registros anteriores. Nunca exponha o servidor de desenvolvimento à internet.
 - `schema.ts` e `drizzle/` descrevem o banco. Esses arquivos são do D1. O esquema do Supabase fica em `supabase/migrations/`. O repositório não contém a base de produção.
@@ -25,7 +25,7 @@ Abra http://127.0.0.1:4173. Após uma alteração, execute `npm run build` e rec
 
 ## Perfil e medidas
 
-O avatar é aproximado. A malha usa peso, altura, distribuição escolhida e até sete circunferências. A cor de cada grupo indica quantos dias ele foi treinado na última semana em relação à frequência escolhida. A meta diária de proteína pode ser fixa ou calculada a partir do peso. O fator sugerido para adultos saudáveis que treinam força é uma referência ajustável ([ISSN](https://doi.org/10.1186/s12970-017-0177-8)). Os valores dos alimentos são estimativas e podem ser substituídos pelos do rótulo.
+O avatar é aproximado. `studio.bin` inclui a base em pose neutra, dois morph targets, coordenadas UV, identificadores de superfície, pesos de braços e índices. `fit.js` calcula os alvos regionais por circunferência. `anchors.js` projeta vértices com teste de oclusão durante a rotação. Valores suspeitos não entram no ajuste e ficam pendentes de confirmação. Correções na mesma data preservam os valores antigos em `previousMeasures`. A malha usa peso, altura, distribuição escolhida e até sete circunferências. A cor de cada grupo indica quantos dias ele foi treinado na última semana em relação à frequência escolhida. A meta diária de proteína pode ser fixa ou calculada a partir do peso. O fator sugerido para adultos saudáveis que treinam força é uma referência ajustável ([ISSN](https://doi.org/10.1186/s12970-017-0177-8)). Os valores dos alimentos são estimativas e podem ser substituídos pelos do rótulo.
 
 Uma instalação pode incluir um arquivo opcional `initial.bin` criptografado com AES-GCM para iniciar um perfil local. Preserve esse arquivo fora do Git ao refazer a publicação. A chave fica no fragmento do link pessoal e é removida da barra de endereço ao abrir. Não publique o link. Ele não concede acesso à conta ou ao histórico.
 

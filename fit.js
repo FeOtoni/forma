@@ -1,6 +1,6 @@
 // A virtual tape follows the convex envelope of each cross section. Heights
 // use coordinates of the original topology, so the tape follows the pose.
-export const cuts=[79,71,62,50,40,17,72]
+export const cuts=[80,73,65,54,44,22,74]
 const clamp=(t,a,b)=>Math.min(b,Math.max(a,t))
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)}
 const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])
@@ -17,7 +17,7 @@ function hull(points){
  }
  return half(points).concat(half(points.reverse()))
 }
-export function tape(base,tri){
+export function tape(base,tri,info){
  const sections=cuts.map((y,j)=>{
   const edges=[]
   for(let i=0;i<tri.length;i+=3)for(let k=0;k<3;k++){
@@ -25,7 +25,8 @@ export function tape(base,tri){
    if(!(base[a+1]<=y&&base[b+1]>y))continue
    const t=(y-base[a+1])/(base[b+1]-base[a+1])
    const x=base[a]+(base[b]-base[a])*t
-   if(j===1?x<11.5:j===4||j===5?x<=0:j===0?false:Math.abs(x)>10.7)continue
+   const arm=info[2*tri[i+k]+1]>128
+   if(j===1?!arm||x<=0:j===0?false:arm||((j===4||j===5)&&x<=0))continue
    edges.push([a,b,t])
   }
   return edges
@@ -41,38 +42,44 @@ export function tape(base,tri){
    return {cm,ring,x:[1,4,5].includes(j)?mid(0):0,z:mid(1)}
   })
  }
- const bands=[[73,86],[60,78],[50,72],[40,62],[24,50],[5,29],[62,79]]
- const masks=cuts.map((y,j)=>{
-  const [l,r]=bands[j],indices=[]
+ // Precompute seven overlapping smooth regional displacement targets.
+ // Each vertex moves along the cross-section radius with a shared falloff.
+ const ranges=[[74,86],[62,82],[51,75],[43,66],[28,53],[6,31],[65,84]]
+ const rest=measure(base,100)
+ const targets=cuts.map((level,j)=>{
+  const [l,h]=ranges[j],list=[]
+  const limb=[1,4,5].includes(j)
   for(let i=0;i<base.length;i+=3){
-   const v=base[i+1],u=Math.abs(base[i])
-   if(v<=l||v>=r)continue
-   let w=smooth(v<y?(v-l)/(y-l):(r-v)/(r-y))
-   const arm=smooth((u-9.7+Math.min(0,v-73)*.56)/2.6)
-   if(j===1)w*=arm
-   if(j===2||j===6)w*=1-arm
-   if(j===3&&u>16)continue
-   if(w>0)indices.push([i,w])
+   const y=base[i+1],arm=info[i/3*2+1]/255
+   if(y<=l||y>=h)continue
+   const sign=Math.sign(base[i]),x=Math.abs(base[i])
+   let w=smooth(y<level?(y-l)/(level-l):(h-y)/(h-level))
+   if(j!==0)w*=j===1?arm:1-arm
+   if(!w)continue
+   let cx=limb?rest[j].x:0
+   if(j===1)cx+=(level-y)*.22
+   let dx=x-cx,dz=base[i+2]-rest[j].z
+   const len=Math.hypot(dx,dz)
+   if(len<.1)continue
+   const amount=w/(len*2*Math.PI)
+   list.push([i,sign*dx*amount,dz*amount])
   }
-  return indices
+  return list
  })
  function fit(p,{height,m}){
   const h=height||168
   let rings=measure(p,h)
   const origin=rings.map(q=>q.cm)
-  for(let iter=0;iter<3;iter++){
+  for(let iter=0;iter<6;iter++){
    let changed=false
-   rings.forEach(({cm,x,z},j)=>{
+   rings.forEach(({cm},j)=>{
     if(!m[j]||!cm)return
-    const ratio=clamp(m[j],origin[j]*.71,origin[j]*1.36)/cm-1
-    if(Math.abs(ratio)<.0004)return
+    const error=clamp(m[j],origin[j]*.81,origin[j]*1.22)-cm
+    if(Math.abs(error)<.05)return
     changed=true
-    for(const [i,w] of masks[j]){
-     const side=Math.sign(p[i])
-     const cx=x+(j===1?.38*(cuts[j]-base[i+1]):0)
-     const dx=(Math.abs(p[i])-cx)*w*ratio
-     p[i]=side*Math.max(.001,Math.abs(p[i])+dx)
-     p[i+2]+=(p[i+2]-z)*w*ratio
+    for(const [i,dx,dz] of targets[j]){
+     p[i]+=dx*error*90/h;p[i+2]+=dz*error*90/h
+     if(j===4||j===5)p[i]=Math.sign(base[i])*Math.max(.04,Math.sign(base[i])*p[i])
     }
    })
    if(!changed)break

@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import {build} from 'esbuild'
 let files={}
-for(let [file,type] of Object.entries({'NOTICE.txt':'text/plain','index.html':'text/html; charset=utf-8','style.css':'text/css','figure.bin':'application/octet-stream','morph.bin':'application/octet-stream','icon.png':'image/png','icon-192.png':'image/png','manifest.webmanifest':'application/manifest+json','font.woff2':'font/woff2'})){
+for(let [file,type] of Object.entries({'NOTICE.txt':'text/plain','index.html':'text/html; charset=utf-8','style.css':'text/css','studio.bin':'application/octet-stream','face.webp':'image/webp','icon.png':'image/png','icon-192.png':'image/png','manifest.webmanifest':'application/manifest+json','font.woff2':'font/woff2'})){
  files['/'+file]=[type,fs.readFileSync(file==='font.woff2'?'node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2':file).toString('base64')]
 }
 let js=await build({entryPoints:['app.js'],bundle:true,minify:true,write:false})

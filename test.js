@@ -9,7 +9,7 @@ let sql=new DatabaseSync(':memory:')
 sql.exec(fs.readFileSync('drizzle/0000_goofy_agent_zero.sql','utf8'))
 const DB={prepare(q){return {bind(...a){let s=sql.prepare(q);return {first:()=>s.get(...a),run:()=>({meta:s.run(...a)})}}}}}
 let get=(path,opts={},user='u')=>worker.fetch(new Request('https://test.local'+path,{...opts,headers:{...opts.headers,'oai-authenticated-user-id':user}}),{DB})
-globalThis.fetch=async(path,opts)=>{if(path==='/figure.bin')throw Error('mock');return get(path,opts)}
+globalThis.fetch=async(path,opts)=>{if(path==='/studio.bin')throw Error('mock');return get(path,opts)}
 const tick=()=>new Promise(r=>setTimeout(r,20))
 document.write(await (await get('/')).text())
 await import('./app.js')
