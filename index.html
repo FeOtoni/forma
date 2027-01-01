@@ -11,9 +11,11 @@
 <main class="wrap">
 <div class="flex heading"><div><h1 id="title">Visão geral</h1><div id="date"></div></div><div class="actions"><button id="mode">Carregando</button><button class="primary" id="add"></button></div></div>
 <div id="dashboard">
-<section class="map"><div class="flex"><h2>Mapa corporal</h2><button id="expand" class="icon" aria-label="Ampliar mapa"></button></div>
-<div id="figure"><div class="orbit"></div><div class="gridlines"></div><canvas aria-label="Modelo feminino 3D. Arraste para girar."></canvas><div id="pins"></div></div>
-<div class="mapfoot"><button id="turn"></button><span>Arraste para girar</span><button id="labels" title="Mostrar ou ocultar medidas"></button></div></section>
+<section class="map"><div class="flex"><h2>Meu corpo</h2><button id="expand" class="icon" aria-label="Ampliar mapa"></button></div>
+<div class="modes"><button id="heat" class="selected">Músculos</button><button id="size">Medidas</button></div>
+<div class="caption" id="caption"></div><div id="figure"><div class="orbit"></div><div class="gridlines"></div><canvas aria-label="Modelo feminino 3D. Arraste para girar."></canvas><div id="pins"></div></div>
+<div class="mapfoot"><button id="turn"></button><span>Arraste para girar</span><button id="labels" title="Mostrar ou ocultar etiquetas"></button></div>
+<div class="timeline"><div class="flex"><button id="when">Hoje</button><b id="stats"></b></div><input id="moment" type="range" min="0" step="1" aria-label="Escolher dia do histórico"><small id="estimate"></small></div></section>
 <div id="summary"></div></div><div id="details"></div>
 </main><dialog id="sheet"></dialog><output id="toast" aria-live="polite"></output>
 <script src="/app.js" defer></script></body></html>

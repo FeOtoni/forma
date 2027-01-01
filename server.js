@@ -1,5 +1,6 @@
 import {authorize} from './connect.js'
-import {loadJournal,saveJournal} from './storage.js'
+import {openProfile} from './profile-start.js'
+import {saveJournal} from './storage.js'
 import files from './assets.json'
 const headers={'cache-control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}
 const json=(a,status=200)=>Response.json(a,{headers,status})
@@ -10,7 +11,7 @@ export default {async fetch(req,env){
   let owner=req.headers.get('oai-authenticated-user-id')
   if(!owner)return json({},401)
   if(req.method==='GET'){
-   try{return json(await loadJournal(env,owner))}catch{return json({},503)}
+   try{return json(await openProfile(req,env,owner))}catch{return json({},503)}
   }
   if(req.method!=='PUT'||req.headers.get('X-Forma')!=='1'||req.headers.get('sec-fetch-site')==='cross-site')return json({},403)
   let raw=await req.text()

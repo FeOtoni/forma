@@ -23,6 +23,12 @@ Abra http://127.0.0.1:4173. Após uma alteração, execute `npm run build` e rec
 - `schema.ts` e `drizzle/` descrevem o banco. Esses arquivos são do D1. O esquema do Supabase fica em `supabase/migrations/`. O repositório não contém a base de produção.
 - `test.js` simula interações e verifica isolamento e conflitos de edição. A renderização WebGL e o Safari no iPhone precisam de teste visual separado.
 
+## Perfil e medidas
+
+O avatar é aproximado. A malha usa peso, altura, distribuição escolhida e até sete circunferências. A cor de cada grupo indica quantos dias ele foi treinado na última semana em relação à frequência escolhida. A meta diária de proteína pode ser fixa ou calculada a partir do peso. O fator sugerido para adultos saudáveis que treinam força é uma referência ajustável ([ISSN](https://doi.org/10.1186/s12970-017-0177-8)). Os valores dos alimentos são estimativas e podem ser substituídos pelos do rótulo.
+
+Uma instalação pode incluir um arquivo opcional `initial.bin` criptografado com AES-GCM para iniciar um perfil local. Preserve esse arquivo fora do Git ao refazer a publicação. A chave fica no fragmento do link pessoal e é removida da barra de endereço ao abrir. Não publique o link. Ele não concede acesso à conta ou ao histórico.
+
 ## Colaboração
 
 A cópia inicial parte da versão 7d5fd90 do projeto no Sites. A configuração privada de hospedagem foi removida. O GitHub não publica alterações automaticamente. Use uma branch por melhoria e abra um pull request com testes e capturas de tela sem dados pessoais.
@@ -48,6 +54,6 @@ Abra https://forma-3d-3iyy.netlify.app/ no Chrome. No iPhone, use Compartilhar �
 
 ### Publicação pela Netlify
 
-A versão da Netlify usa `dist/web` e a função `netlify/functions/forma.mjs`. O projeto é implantado separadamente do GitHub. O acesso aos registros exige autorização do site privado. O identificador de conta é obtido no servidor privado, nunca do cabeçalho de identidade de uma requisição pública.
+A versão da Netlify usa `dist/web` e a função `netlify/functions/forma.mjs`. O projeto é implantado separadamente do GitHub. Por padrão o app abre sem login e salva apenas neste navegador via localStorage. Limpar os dados do site remove esse histórico. A opção de nuvem no perfil abre um histórico separado, com autorização do site privado. O identificador de conta é obtido no servidor privado, nunca do cabeçalho de identidade de uma requisição pública.
 
 O servidor privado usa `FORMA_DEVICE_KEY` em cofre de segredos para assinar a sessão de 30 dias vinculada ao navegador que iniciou o login. A Netlify e a função Supabase `forma-device` verificam a assinatura e a prova do dispositivo. Apenas a chave pública está no código. A entrada de sessão expira em três minutos. Sair remove o cookie local. Para uma nova instalação, ajuste as origens e a chave pública nas duas cópias de `device.js`, mantenha o segredo exclusivamente no servidor privado e configure o endereço da função no backend da Netlify. O site principal e as versões de teste têm controles de acesso diferentes.

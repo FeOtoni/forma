@@ -1,4 +1,4 @@
-Modelo estilizado baseado em MakeHuman hm08, base.obj e caucasian-female-young.target, disponibilizados sob CC0 em setembro de 2020.
+Modelo estilizado baseado em MakeHuman hm08, base.obj, caucasian-female-young.target e universal-female-young-averagemuscle-{min,max}weight.target e universal-female-young-maxmuscle-averageweight.target, disponibilizados sob CC0 em setembro de 2020.
 https://github.com/makehumancommunity/makehuman/tree/master/makehuman/data
 The MIT License
 

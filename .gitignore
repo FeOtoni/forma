@@ -21,3 +21,4 @@ assets.json
 supabase/.temp/
 supabase/.branches/
 .netlify/
+initial.bin
